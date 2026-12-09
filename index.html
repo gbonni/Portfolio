@@ -1003,6 +1003,25 @@
       .arrow { width: 36px; height: 36px; font-size: 14px; }
     }
 
+
+    /* =========================================================
+       Profundidade na rolagem (3D leve)
+       O JS só escreve variáveis; o movimento usa as propriedades
+       individuais translate/rotate, que se somam ao transform já usado
+       pelo .reveal e pelo hover dos cards sem conflito.
+       ========================================================= */
+    .depth-stage { perspective: 1400px; }
+    .depth {
+      translate: 0 var(--d-y, 0px) var(--d-z, 0px);
+      rotate: x var(--d-rx, 0deg);
+      transform-origin: 50% 50%;
+      backface-visibility: hidden;
+    }
+    .depth--flat { rotate: none; translate: 0 var(--d-y, 0px); }   /* player e comparador: só desliza, nunca inclina */
+    @media (prefers-reduced-motion: reduce) {
+      .depth, .depth--flat { translate: none; rotate: none; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -2320,6 +2339,80 @@
       autoTry();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoTry);
       window.addEventListener('load', autoTry);
+    })();
+
+    /* ---------- Profundidade na rolagem (3D leve) ----------
+       · Cada bloco inclina um pouco para trás e recua quando está perto da borda da tela,
+         e fica reto e no lugar quando chega ao meio da tela: a leitura e os cliques acontecem com ele plano.
+       · Um único requestAnimationFrame por quadro de rolagem; só os blocos visíveis são calculados.
+       · Celular (≤ 760 px): metade do movimento. "Reduzir movimento" ligado: efeito desligado.
+       · Player do vídeo e comparador de fotos: só deslizam (sem inclinar nem recuar). */
+    (function () {
+      if (!('IntersectionObserver' in window) || !window.requestAnimationFrame) return;
+      var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      var mqSmall = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
+      var DEEP = '.hero-photo, .sec-head, #trabalhos .card, .longos-head, .long-card, .format:not(.format--duo), ' +
+                 '.ph, .skill, .portrait, .quote, .lead, .split-aside, .channel';
+      var FLAT = '.format--duo, .ba';
+      var items = [];
+      function add(el, flat) {
+        if (!el || el.closest('.header') || el._depth) return;
+        el._depth = true;
+        el.classList.add('depth');
+        if (flat) el.classList.add('depth--flat');
+        if (el.parentElement) el.parentElement.classList.add('depth-stage');
+        items.push({ el: el, flat: flat, on: false });
+      }
+      document.querySelectorAll(FLAT).forEach(function (el) { add(el, true); });
+      document.querySelectorAll(DEEP).forEach(function (el) {
+        if (el.closest('.depth--flat')) return;                 // nada dentro do player/comparador
+        if (el.parentElement && el.parentElement.closest('.depth')) return;   // evita 3D dentro de 3D
+        add(el, false);
+      });
+      if (!items.length) return;
+
+      var visible = [];
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var it = null;
+          for (var i = 0; i < items.length; i++) if (items[i].el === en.target) { it = items[i]; break; }
+          if (!it) return;
+          it.on = en.isIntersecting;
+        });
+        visible = items.filter(function (it) { return it.on; });
+        schedule();
+      }, { rootMargin: '15% 0px 15% 0px' });
+      items.forEach(function (it) { io.observe(it.el); });
+
+      var ticking = false;
+      function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+      function clear(el) { el.style.removeProperty('--d-y'); el.style.removeProperty('--d-z'); el.style.removeProperty('--d-rx'); }
+      function update() {
+        ticking = false;
+        if (mqReduce && mqReduce.matches) { items.forEach(function (it) { clear(it.el); }); return; }
+        var small = mqSmall && mqSmall.matches;
+        var vh = window.innerHeight || 800;
+        var MAX_RX = small ? 3 : 6, MAX_Z = small ? 30 : 70, MAX_Y = small ? 10 : 22, MAX_FLAT_Y = small ? 6 : 14;
+        for (var i = 0; i < visible.length; i++) {
+          var it = visible[i], r = it.el.getBoundingClientRect();
+          // distância do centro do bloco até o centro da tela: 0 no meio, ±1 nas bordas
+          var h = Math.min(r.height, vh);                               // blocos altos não exageram
+          var p = ((r.top + h / 2) - vh / 2) / (vh / 2 + h / 2);
+          p = Math.max(-1, Math.min(1, p));
+          var e = p * Math.abs(p);                                      // suave perto do meio
+          if (it.flat) {
+            it.el.style.setProperty('--d-y', (e * MAX_FLAT_Y).toFixed(1) + 'px');
+          } else {
+            it.el.style.setProperty('--d-y', (e * MAX_Y).toFixed(1) + 'px');
+            it.el.style.setProperty('--d-z', (-Math.abs(e) * MAX_Z).toFixed(1) + 'px');
+            it.el.style.setProperty('--d-rx', (e * MAX_RX).toFixed(2) + 'deg');
+          }
+        }
+      }
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule);
+      if (mqReduce && mqReduce.addEventListener) mqReduce.addEventListener('change', schedule);
+      schedule();
     })();
 
     /* ---------- Idioma inicial ---------- */
