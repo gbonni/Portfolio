@@ -1003,25 +1003,6 @@
       .arrow { width: 36px; height: 36px; font-size: 14px; }
     }
 
-
-    /* =========================================================
-       Profundidade na rolagem (3D leve)
-       O JS só escreve variáveis; o movimento usa as propriedades
-       individuais translate/rotate, que se somam ao transform já usado
-       pelo .reveal e pelo hover dos cards sem conflito.
-       ========================================================= */
-    .depth-stage { perspective: 1400px; }
-    .depth {
-      translate: 0 var(--d-y, 0px) var(--d-z, 0px);
-      rotate: x var(--d-rx, 0deg);
-      transform-origin: 50% 50%;
-      backface-visibility: hidden;
-    }
-    .depth--flat { rotate: none; translate: 0 var(--d-y, 0px); }   /* player e comparador: só desliza, nunca inclina */
-    @media (prefers-reduced-motion: reduce) {
-      .depth, .depth--flat { translate: none; rotate: none; }
-    }
-
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -2145,7 +2126,9 @@
       var ambientWasPlayingBeforeVideo = false;
       // Primeira interação: clique/toque/tecla e também rolar/arrastar (roda do mouse, barra de rolagem, dedo).
       // pointerup/touchend ficam porque, no celular, o navegador só libera som no fim do toque.
-      var UNLOCK = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown', 'wheel', 'scroll', 'touchmove'];
+      // Android: touchstart/touchmove/scroll tentam; quando o navegador recusa, os ouvintes ficam
+      // e o fim do toque (touchend/pointerup), que o Android aceita como gesto, inicia o som.
+      var UNLOCK = ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown', 'wheel', 'scroll'];
       var PASSIVE_TRIGGER = { wheel: 1, scroll: 1, touchmove: 1 };   // disparam muitas vezes: no máx. 1 tentativa a cada 400 ms
       var lastPassiveTry = 0;
       a.loop = true;
@@ -2161,28 +2144,44 @@
       var ctx = null, analyser = null, gain = null, freq = null, raf = 0, levels = [0.25, 0.25, 0.25, 0.25];
       var bars = Array.prototype.slice.call(btn.querySelectorAll('.amb-bars i'));
       var BANDS = [[1, 3], [4, 10], [11, 28], [29, 70]];               // graves → agudos (fftSize 256 → 128 faixas)
-      function setupAnalyser() {                                         // só dentro de um gesto do usuário
-        if (!canAnalyse) return;
-        // Só cria o AudioContext com um gesto ativo (senão ele nasce suspenso e silenciaria o som)
-        if (!ctx && navigator.userActivation && !navigator.userActivation.isActive) return;
+      /* O áudio só passa pelo analisador depois que o AudioContext estiver RODANDO.
+         Antes, o AudioContext era criado e ligado ao <audio> na hora; no Android, se ele ficasse
+         suspenso, o som "tocava" mudo. Agora, enquanto ele não roda, o <audio> toca direto
+         (som normal, barras com a animação CSS) e só depois é desviado para o analisador. */
+      var graph = false;
+      function connectGraph() {
+        if (graph || !ctx || ctx.state !== 'running') return;
         try {
-          if (!ctx) {
-            ctx = new AC();
-            var src = ctx.createMediaElementSource(a);
-            analyser = ctx.createAnalyser();
-            analyser.fftSize = 256;
-            analyser.smoothingTimeConstant = 0.72;
-            analyser.minDecibels = -85; analyser.maxDecibels = -20;
-            gain = ctx.createGain();
-            src.connect(analyser); analyser.connect(gain); gain.connect(ctx.destination);
-            freq = new Uint8Array(analyser.frequencyBinCount);
-            gain.gain.value = vol; a.volume = 1;                          // volume pelo GainNode; barras independem do volume
-            btn.classList.add('amb-live');
-            volumeWorks = true;
-          }
-          if (ctx.state !== 'running' && ctx.resume) { var r = ctx.resume(); if (r && r.catch) r.catch(function () {}); }
-        } catch (e) { canAnalyse = false; ctx = null; btn.classList.remove('amb-live'); }
+          var src = ctx.createMediaElementSource(a);
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.72;
+          analyser.minDecibels = -85; analyser.maxDecibels = -20;
+          gain = ctx.createGain();
+          gain.gain.value = vol;
+          src.connect(analyser); analyser.connect(gain); gain.connect(ctx.destination);
+          freq = new Uint8Array(analyser.frequencyBinCount);
+          a.volume = 1;                                                   // volume passa para o GainNode
+          graph = true; volumeWorks = true;
+          btn.classList.add('amb-live');
+          showVolume();
+        } catch (e) { canAnalyse = false; btn.classList.remove('amb-live'); }
         startViz();
+      }
+      function setupAnalyser() {                                         // chamado em gestos reais
+        if (!canAnalyse) return;
+        if (!ctx) {
+          if (navigator.userActivation && !navigator.userActivation.isActive) return;   // sem gesto válido, nem cria
+          try {
+            ctx = new AC();
+            ctx.onstatechange = function () { if (ctx.state === 'running') connectGraph(); };
+          } catch (e) { canAnalyse = false; ctx = null; return; }
+        }
+        if (ctx.state === 'running') { connectGraph(); return; }
+        try {
+          var r = ctx.resume && ctx.resume();
+          if (r && r.then) r.then(connectGraph).catch(function () {});
+        } catch (e) {}
       }
       function drawViz() {
         raf = 0;
@@ -2295,13 +2294,13 @@
       });
 
       // Gestos reais criam/retomam o AudioContext das barras (também quando o som já tocava sozinho)
+      // (ficam sempre ligados, mas saem na hora quando já está tudo rodando — custo quase zero;
+      //  se o sistema suspender o AudioContext, o próximo toque o retoma)
       var VIZ = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
       function vizGesture(e) {
         if (!e.isTrusted || failed || !canAnalyse) return;
+        if (graph && ctx && ctx.state === 'running') return;
         setupAnalyser();
-        if (!canAnalyse || (ctx && ctx.state === 'running')) {
-          VIZ.forEach(function (ev) { document.removeEventListener(ev, vizGesture, true); });
-        }
       }
       VIZ.forEach(function (ev) { document.addEventListener(ev, vizGesture, { capture: true, passive: true }); });
 
@@ -2326,7 +2325,7 @@
 
       ['play', 'playing', 'pause', 'ended', 'volumechange'].forEach(function (ev) { a.addEventListener(ev, render); });
       a.addEventListener('playing', function () {
-        if (ctx && ctx.state !== 'running' && ctx.resume) { var r = ctx.resume(); if (r && r.catch) r.catch(function () {}); }
+        if (ctx && ctx.state !== 'running' && ctx.resume) { try { var r = ctx.resume(); if (r && r.then) r.then(connectGraph).catch(function () {}); } catch (e) {} }
         startViz();
       });
       a.addEventListener('pause', resetBars);
@@ -2339,80 +2338,6 @@
       autoTry();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoTry);
       window.addEventListener('load', autoTry);
-    })();
-
-    /* ---------- Profundidade na rolagem (3D leve) ----------
-       · Cada bloco inclina um pouco para trás e recua quando está perto da borda da tela,
-         e fica reto e no lugar quando chega ao meio da tela: a leitura e os cliques acontecem com ele plano.
-       · Um único requestAnimationFrame por quadro de rolagem; só os blocos visíveis são calculados.
-       · Celular (≤ 760 px): metade do movimento. "Reduzir movimento" ligado: efeito desligado.
-       · Player do vídeo e comparador de fotos: só deslizam (sem inclinar nem recuar). */
-    (function () {
-      if (!('IntersectionObserver' in window) || !window.requestAnimationFrame) return;
-      var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-      var mqSmall = window.matchMedia ? window.matchMedia('(max-width: 760px)') : null;
-      var DEEP = '.hero-photo, .sec-head, #trabalhos .card, .longos-head, .long-card, .format:not(.format--duo), ' +
-                 '.ph, .skill, .portrait, .quote, .lead, .split-aside, .channel';
-      var FLAT = '.format--duo, .ba';
-      var items = [];
-      function add(el, flat) {
-        if (!el || el.closest('.header') || el._depth) return;
-        el._depth = true;
-        el.classList.add('depth');
-        if (flat) el.classList.add('depth--flat');
-        if (el.parentElement) el.parentElement.classList.add('depth-stage');
-        items.push({ el: el, flat: flat, on: false });
-      }
-      document.querySelectorAll(FLAT).forEach(function (el) { add(el, true); });
-      document.querySelectorAll(DEEP).forEach(function (el) {
-        if (el.closest('.depth--flat')) return;                 // nada dentro do player/comparador
-        if (el.parentElement && el.parentElement.closest('.depth')) return;   // evita 3D dentro de 3D
-        add(el, false);
-      });
-      if (!items.length) return;
-
-      var visible = [];
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          var it = null;
-          for (var i = 0; i < items.length; i++) if (items[i].el === en.target) { it = items[i]; break; }
-          if (!it) return;
-          it.on = en.isIntersecting;
-        });
-        visible = items.filter(function (it) { return it.on; });
-        schedule();
-      }, { rootMargin: '15% 0px 15% 0px' });
-      items.forEach(function (it) { io.observe(it.el); });
-
-      var ticking = false;
-      function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
-      function clear(el) { el.style.removeProperty('--d-y'); el.style.removeProperty('--d-z'); el.style.removeProperty('--d-rx'); }
-      function update() {
-        ticking = false;
-        if (mqReduce && mqReduce.matches) { items.forEach(function (it) { clear(it.el); }); return; }
-        var small = mqSmall && mqSmall.matches;
-        var vh = window.innerHeight || 800;
-        var MAX_RX = small ? 3 : 6, MAX_Z = small ? 30 : 70, MAX_Y = small ? 10 : 22, MAX_FLAT_Y = small ? 6 : 14;
-        for (var i = 0; i < visible.length; i++) {
-          var it = visible[i], r = it.el.getBoundingClientRect();
-          // distância do centro do bloco até o centro da tela: 0 no meio, ±1 nas bordas
-          var h = Math.min(r.height, vh);                               // blocos altos não exageram
-          var p = ((r.top + h / 2) - vh / 2) / (vh / 2 + h / 2);
-          p = Math.max(-1, Math.min(1, p));
-          var e = p * Math.abs(p);                                      // suave perto do meio
-          if (it.flat) {
-            it.el.style.setProperty('--d-y', (e * MAX_FLAT_Y).toFixed(1) + 'px');
-          } else {
-            it.el.style.setProperty('--d-y', (e * MAX_Y).toFixed(1) + 'px');
-            it.el.style.setProperty('--d-z', (-Math.abs(e) * MAX_Z).toFixed(1) + 'px');
-            it.el.style.setProperty('--d-rx', (e * MAX_RX).toFixed(2) + 'deg');
-          }
-        }
-      }
-      window.addEventListener('scroll', schedule, { passive: true });
-      window.addEventListener('resize', schedule);
-      if (mqReduce && mqReduce.addEventListener) mqReduce.addEventListener('change', schedule);
-      schedule();
     })();
 
     /* ---------- Idioma inicial ---------- */
