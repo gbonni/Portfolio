@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Versão #4 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
+<!-- Versão #5 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -1019,6 +1019,26 @@
       .card:hover .card-media img, .slot-long:hover .yt-thumb { transform: none; }
       .duo-bigplay:hover .yt-play, .duo-bigplay:focus-visible .yt-play { transform: translate(-50%, -50%); }
     }
+
+    /* =========================================================
+       Entrada dos títulos, subtítulos e destaques (versão #5)
+       Fade + subida curta (14 px), 0,6 s, em sequência curta dentro de cada abertura.
+       Só esconde depois que o JS confirmou que vai mostrar (.t-on); sem JS, com
+       "reduzir movimento" ou na impressão, tudo aparece parado.
+       ========================================================= */
+    .t-on .t-enter:not(.t-shown) { opacity: 0; transform: translateY(14px); }
+    .t-on .t-enter {
+      transition: opacity .6s ease, transform .6s var(--ease);
+      transition-delay: calc(var(--t-d, 0) * 80ms);
+    }
+    .t-instant .t-enter { transition: none !important; }   /* ao ligar: esconde sem transição (sem piscar) */
+    @media (prefers-reduced-motion: reduce) {
+      .t-on .t-enter:not(.t-shown) { opacity: 1; transform: none; }
+      .t-on .t-enter { transition: none; }
+    }
+    @media print {
+      .t-on .t-enter:not(.t-shown) { opacity: 1; transform: none; }
+    }
   </style>
 </head>
 
@@ -1029,7 +1049,7 @@
   <!-- ============ HEADER ============ -->
   <header class="header">
     <div class="wrap">
-      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni<sup class="build-tag" aria-hidden="true">#4</sup></a>
+      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni<sup class="build-tag" aria-hidden="true">#5</sup></a>
       <nav class="nav" id="menu" aria-label="Menu principal" data-i18n-attr="aria-label:nav.aria">
         <a href="#trabalhos" data-i18n="nav.work">Trabalhos</a>
         <a href="#video" data-i18n="nav.video">Vídeo</a>
@@ -2305,6 +2325,81 @@
       window.addEventListener('pageshow', function () { autoTry(); });
       window.addEventListener('focus', function () { autoTry(); });
       document.addEventListener('visibilitychange', function () { if (!document.hidden) autoTry(); });
+    })();
+
+    /* ---------- Entrada dos títulos, subtítulos e destaques (versão #5) ----------
+       · Alvos: a abertura de cada seção (rótulo "(0X) …", título e texto de destaque),
+         o título "Vídeos horizontais" e o "Como eu trabalho". O topo (hero) já tem a própria entrada.
+       · Dentro de cada abertura entram em sequência: rótulo → título → destaque (80 ms entre eles).
+       · Nunca ficam presos invisíveis: além do observer, uma varredura na rolagem, no load,
+         ao trocar de âncora e 2,5 s depois do carregamento mostra tudo que já entrou ou já passou
+         pela tela (rolagem rápida, link do menu). Sem suporte ou com "reduzir movimento": nada se esconde.
+       · Esses textos deixam de usar o .reveal antigo, para não animarem duas vezes. */
+    (function () {
+      var root = document.documentElement;
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var GROUPS = '.sec-head, .split-aside, .longos-head, .process, .about .wrap > div:last-child, .contact';
+      var TARGETS = '.sec-head .label, .sec-head .sec-title, .sec-head .intro, ' +
+                    '.split-aside > .label, .split-aside > h2, .split-aside > p, ' +
+                    '.longos-head > h3, .longos-head > span, .process > .label, ' +
+                    '#sobre .label, #sobre .quote, ' +
+                    '.contact > .label, .contact > h2, .contact > .lead';
+      var list = [];
+      document.querySelectorAll(TARGETS).forEach(function (el) {
+        if (el._tEnter || el.closest('.header')) return;
+        el._tEnter = true;
+        list.push(el);
+      });
+      if (!list.length) return;
+
+      // ordem dentro de cada abertura → atraso em sequência
+      var counters = [];
+      list.forEach(function (el) {
+        var g = el.closest(GROUPS) || el.parentElement;
+        var c = null;
+        for (var i = 0; i < counters.length; i++) if (counters[i].g === g) { c = counters[i]; break; }
+        if (!c) { c = { g: g, n: 0 }; counters.push(c); }
+        el.style.setProperty('--t-d', String(Math.min(c.n++, 3)));
+        el.classList.add('t-enter');
+        // o .reveal antigo sai destes textos e de contêineres que só têm esses textos
+        if (el.classList.contains('reveal')) { el.classList.remove('reveal'); el.classList.remove('in'); }
+        var par = el.parentElement;
+        if (par && par.classList.contains('reveal') && par.matches('.sec-head > div, .split-aside')) par.classList.remove('reveal');
+      });
+
+      function show(el) { el.classList.add('t-shown'); }
+      function showAll() { list.forEach(show); }
+      if (reduce || !('IntersectionObserver' in window)) { showAll(); return; }
+
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { show(en.target); io.unobserve(en.target); }
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0 });
+      list.forEach(function (el) { io.observe(el); });
+
+      // varredura de segurança: o que já entrou ou já passou pela tela aparece
+      var ticking = false;
+      function sweep() {
+        ticking = false;
+        var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        list.forEach(function (el) {
+          if (el.classList.contains('t-shown')) return;
+          if (el.getBoundingClientRect().top < vh) show(el);
+        });
+      }
+      function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(sweep); } }
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule);
+      window.addEventListener('hashchange', schedule);
+      window.addEventListener('load', function () { schedule(); setTimeout(sweep, 2500); });
+      window.addEventListener('beforeprint', showAll);
+
+      root.classList.add('t-on', 't-instant');   // só agora os textos ficam escondidos (de uma vez, sem transição)
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        root.classList.remove('t-instant');       // a partir daqui as entradas animam
+        sweep();                                  // o que já está na tela entra (com a sequência)
+      }); });
     })();
 
     /* ---------- Idioma inicial ---------- */
