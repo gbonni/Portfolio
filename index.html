@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Versão #4 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -146,6 +147,12 @@
     }
     .logo { font-family: var(--serif); font-size: 22px; letter-spacing: .01em; white-space: nowrap; }
     .logo .it { color: var(--rose); }
+    /* Número da versão entregue (controle sequencial #1, #2…): discreto, não muda a altura da barra */
+    .build-tag {
+      margin-left: 6px; vertical-align: super; line-height: 0;
+      font-family: var(--sans, inherit); font-size: 13px; font-weight: 400; letter-spacing: .1em;   /* mesmo tamanho do menu */
+      color: var(--stone); opacity: .8;
+    }
 
     .nav {
       display: flex; gap: 28px;
@@ -1022,7 +1029,7 @@
   <!-- ============ HEADER ============ -->
   <header class="header">
     <div class="wrap">
-      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni</a>
+      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni<sup class="build-tag" aria-hidden="true">#4</sup></a>
       <nav class="nav" id="menu" aria-label="Menu principal" data-i18n-attr="aria-label:nav.aria">
         <a href="#trabalhos" data-i18n="nav.work">Trabalhos</a>
         <a href="#video" data-i18n="nav.video">Vídeo</a>
@@ -2073,7 +2080,8 @@
       // pointerup/touchend ficam porque, no celular, o navegador só libera som no fim do toque.
       // Android: touchstart/touchmove/scroll tentam; quando o navegador recusa, os ouvintes ficam
       // e o fim do toque (touchend/pointerup), que o Android aceita como gesto, inicia o som.
-      var UNLOCK = ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown', 'wheel', 'scroll'];
+      // mousedown: o Android gera um mousedown sintético depois de um toque rápido (mais uma chance válida)
+      var UNLOCK = ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown', 'wheel', 'scroll'];
       var PASSIVE_TRIGGER = { wheel: 1, scroll: 1, touchmove: 1 };   // disparam muitas vezes: no máx. 1 tentativa a cada 400 ms
       var lastPassiveTry = 0;
       a.loop = true;
@@ -2196,7 +2204,10 @@
         // Gesto no próprio botão Pausar/Retomar: quem decide é o clique dele (senão o pointerdown
         // ligaria o som e o clique logo em seguida o pausaria)
         if (e && e.target && playBtn && e.target.nodeType === 1 && playBtn.contains(e.target)) return;
-        if (e && PASSIVE_TRIGGER[e.type]) {
+        // Rolagem/arraste: no máx. 1 tentativa a cada 400 ms — EXCETO quando o navegador já considera
+        // a interação válida (navigator.userActivation.isActive): aí tenta na hora, sem esperar o intervalo.
+        var activeNow = !!(navigator.userActivation && navigator.userActivation.isActive);
+        if (e && PASSIVE_TRIGGER[e.type] && !activeNow) {
           var now = Date.now();
           if (now - lastPassiveTry < 400) return;
           lastPassiveTry = now;
@@ -2246,7 +2257,7 @@
       // Gestos reais criam/retomam o AudioContext das barras (também quando o som já tocava sozinho)
       // (ficam sempre ligados, mas saem na hora quando já está tudo rodando — custo quase zero;
       //  se o sistema suspender o AudioContext, o próximo toque o retoma)
-      var VIZ = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+      var VIZ = ['pointerdown', 'pointerup', 'touchend', 'mousedown', 'click', 'keydown'];
       function vizGesture(e) {
         if (!e.isTrusted || failed || !canAnalyse || !audioPlaying) return;   // nada de analisador antes do som tocar
         if (graph && ctx && ctx.state === 'running') return;
@@ -2290,6 +2301,10 @@
       autoTry();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoTry);
       window.addEventListener('load', autoTry);
+      // Android costuma devolver a página da memória (voltar/trocar de aba): tenta de novo nesses retornos
+      window.addEventListener('pageshow', function () { autoTry(); });
+      window.addEventListener('focus', function () { autoTry(); });
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) autoTry(); });
     })();
 
     /* ---------- Idioma inicial ---------- */
