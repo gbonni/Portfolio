@@ -203,7 +203,53 @@
     .amb-btn:hover { color: var(--paper); border-color: rgba(242, 237, 230, .6); }
     .amb-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
     .amb-btn[data-on="true"] { color: var(--paper); border-color: rgba(242, 237, 230, .6); }
-    .amb-btn[hidden] { display: none !important; }
+    .amb-btn[hidden], .amb-wrap[hidden] { display: none !important; }
+    .amb-wrap { position: relative; }
+    .amb-btn[aria-expanded="true"] { color: var(--paper); border-color: var(--paper); }
+    /* Painel do som: Pausar/Retomar + volume */
+    .amb-panel {
+      position: absolute; right: 0; top: calc(100% + 10px); z-index: 60;
+      display: flex; flex-direction: column; gap: 14px;
+      width: 260px; padding: 16px;
+      border: 1px solid rgba(242, 237, 230, .18); border-radius: 14px;
+      background: #141212; color: var(--paper);                /* sólido: nada do site aparece por trás */
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+    }
+    .amb-panel[hidden] { display: none; }
+    .amb-play {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 40px; padding: 0 16px;
+      border: 1px solid rgba(242, 237, 230, .4); border-radius: 999px;
+      background: transparent; color: var(--paper);
+      font: inherit; font-size: 12px; font-weight: 500; line-height: 1; letter-spacing: .1em; text-transform: uppercase;
+      cursor: pointer; transition: background .3s, border-color .3s;
+    }
+    .amb-play:hover { border-color: var(--paper); background: rgba(242, 237, 230, .08); }
+    .amb-play:focus-visible, .amb-range:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+    .amb-play svg { width: 14px; height: 14px; fill: currentColor; flex: none; }
+    .amb-play[data-on="true"] .ico-off, .amb-play[data-on="false"] .ico-on { display: none; }
+    .amb-vol { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+    .amb-vol-label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+    .amb-vol-val { min-width: 3.2em; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--soft); }
+    .amb-range {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer;
+      --fill: 20%;
+    }
+    .amb-range::-webkit-slider-runnable-track {
+      height: 4px; border-radius: 999px;
+      background: linear-gradient(to right, var(--paper) var(--fill), rgba(242, 237, 230, .25) var(--fill));
+    }
+    .amb-range::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%;
+      background: var(--paper); box-shadow: 0 0 0 3px rgba(92, 22, 34, .9);
+    }
+    .amb-range::-moz-range-track { height: 4px; border-radius: 999px; background: rgba(242, 237, 230, .25); }
+    .amb-range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--paper); }
+    .amb-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 3px rgba(92, 22, 34, .9); }
+    .amb-range:disabled { opacity: .4; cursor: default; }
+    .amb-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--soft); }
     /* Indicador: 4 barras centradas na vertical (crescem a partir do meio, nunca saem da cápsula) */
     .amb-bars {
       display: inline-flex; align-items: center; justify-content: center; gap: 2px;
@@ -224,6 +270,8 @@
     .amb-btn[data-on="true"] .amb-bars i:nth-child(3) { animation-delay: -.6s; }
     .amb-btn[data-on="true"] .amb-bars i:nth-child(4) { animation-delay: -.15s; }
     @keyframes amb-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+    /* Barras ao vivo (analisador de áudio): a altura vem do JS, sem animação CSS */
+    .amb-btn.amb-live .amb-bars i { animation: none !important; transition: none !important; transform: scaleY(var(--lv, .25)); }
     /* Texto: sem o espaço extra que o letter-spacing deixa depois da última letra */
     .amb-text { display: block; line-height: 1; margin-right: -.1em; }
 
@@ -906,6 +954,8 @@
       body { font-size: 16px; }
 
       .header .wrap { height: 68px; }
+      /* No celular o painel do som ocupa a largura da tela, logo abaixo da barra */
+      .amb-panel { position: fixed; top: 76px; left: 16px; right: 16px; width: auto; }
       .nav, .header-cta { display: none; }
       .menu-btn { display: inline-flex; }
       .nav.open {
@@ -982,12 +1032,29 @@
         <a class="nav-contact" href="#contato" data-i18n="nav.contact">Contato</a>
       </nav>
       <div class="header-tools">
-        <!-- Som ambiente: liga/pausa o <audio id="ambient-audio"> (fim da página) -->
-        <button class="amb-btn" id="ambient-toggle" type="button" data-on="false" aria-pressed="false"
-                aria-label="Retomar som ambiente" title="Som ambiente pausado">
-          <span class="amb-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span class="amb-text" data-i18n="amb.short">Som</span>
-        </button>
+        <!-- Som ambiente: o botão abre o painel com Pausar/Retomar + volume do <audio id="ambient-audio"> (fim da página) -->
+        <div class="amb-wrap">
+          <button class="amb-btn" id="ambient-toggle" type="button" data-on="false"
+                  aria-expanded="false" aria-controls="ambient-panel"
+                  aria-label="Som ambiente: pausar, retomar e volume" title="Som ambiente pausado">
+            <span class="amb-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="amb-text" data-i18n="amb.short">Som</span>
+          </button>
+          <div class="amb-panel" id="ambient-panel" role="group" aria-label="Som ambiente" data-i18n-attr="aria-label:amb.panel" hidden>
+            <button class="amb-play" id="ambient-play" type="button" data-on="false" aria-pressed="false">
+              <svg class="ico-on" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>
+              <svg class="ico-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>
+              <span class="amb-play-text">Retomar</span>
+            </button>
+            <div class="amb-vol">
+              <label class="amb-vol-label" for="ambient-volume" data-i18n="amb.vol">Volume</label>
+              <input class="amb-range" id="ambient-volume" type="range" min="0" max="100" step="5" value="20"
+                     aria-label="Volume do som ambiente" data-i18n-attr="aria-label:amb.vol.aria">
+              <output class="amb-vol-val" for="ambient-volume">20%</output>
+            </div>
+            <p class="amb-note" hidden data-i18n="amb.ios">Neste aparelho, ajuste o volume pelos botões do celular.</p>
+          </div>
+        </div>
         <!-- Seletor de idioma (PT / EN): a tradução fica no <script>, em I18N_EN -->
         <div class="lang-switch" role="group" aria-label="Idioma" data-i18n-attr="aria-label:lang.group">
           <button class="lang-btn" type="button" data-lang="pt" lang="pt-BR" aria-pressed="true" aria-label="Português">PT</button>
@@ -1492,7 +1559,7 @@
        No GitHub Pages: pasta audio/ ao lado do index.html → audio/ambiente.mp3
        Tenta tocar ao abrir a página; se o navegador bloquear som antes da 1ª interação,
        começa no primeiro clique/toque/tecla na página (a não ser que a pessoa tenha pausado).
-       Volume inicial: 35% (ajuste em AMBIENT_VOLUME, no <script>).
+       Volume inicial: 20% (ajuste em DEFAULT_VOLUME, no <script>).
        ================================================================ -->
   <audio id="ambient-audio" src="audio/ambiente.mp3" loop preload="metadata"></audio>
 
@@ -1636,6 +1703,10 @@
       'contact.lead': 'Tell me about your project — video, photography or visual identity. I reply by email, WhatsApp or Instagram.',
       'contact.email': 'Email',
       'amb.short': 'Sound',
+      'amb.panel': 'Ambient sound',
+      'amb.vol': 'Volume',
+      'amb.vol.aria': 'Ambient sound volume',
+      'amb.ios': 'On this device, use the phone’s volume buttons.',
       'footer.credit': '© 2026 · Developed by Gabriel Hummel',
       'footer.top': 'Back to top ↑'
     };
@@ -1643,11 +1714,13 @@
       pt: { 'menu.open': 'Abrir menu', 'menu.close': 'Fechar menu', 'status.nolink': 'Link do vídeo ainda não fornecido.', 'status.opening': 'Abrindo o vídeo em uma nova aba…',
             'duo.play': 'Reproduzir', 'duo.pause': 'Pausar', 'duo.play.aria': 'Reproduzir o vídeo antes e depois', 'duo.pause.aria': 'Pausar o vídeo antes e depois',
             'duo.sound.on': 'Som ligado', 'duo.sound.off': 'Som desligado',
-            'amb.pause': 'Pausar som ambiente', 'amb.resume': 'Retomar som ambiente', 'amb.on': 'Som ambiente ligado', 'amb.off': 'Som ambiente pausado' },
+            'amb.pause': 'Pausar som ambiente', 'amb.resume': 'Retomar som ambiente', 'amb.on': 'Som ambiente ligado', 'amb.off': 'Som ambiente pausado',
+            'amb.control': 'Som ambiente: pausar, retomar e volume', 'amb.btn.pause': 'Pausar', 'amb.btn.resume': 'Retomar' },
       en: { 'menu.open': 'Open menu', 'menu.close': 'Close menu', 'status.nolink': 'Video link not provided yet.', 'status.opening': 'Opening the video in a new tab…',
             'duo.play': 'Play', 'duo.pause': 'Pause', 'duo.play.aria': 'Play the before and after video', 'duo.pause.aria': 'Pause the before and after video',
             'duo.sound.on': 'Sound on', 'duo.sound.off': 'Sound off',
-            'amb.pause': 'Pause ambient sound', 'amb.resume': 'Resume ambient sound', 'amb.on': 'Ambient sound on', 'amb.off': 'Ambient sound paused' }
+            'amb.pause': 'Pause ambient sound', 'amb.resume': 'Resume ambient sound', 'amb.on': 'Ambient sound on', 'amb.off': 'Ambient sound paused',
+            'amb.control': 'Ambient sound: pause, resume and volume', 'amb.btn.pause': 'Pause', 'amb.btn.resume': 'Resume' }
     };
     var lang = 'pt';
     var langHooks = [];   // funções que atualizam textos criados pelo script
@@ -1983,7 +2056,7 @@
       }
       function pauseOthers() {
         document.querySelectorAll('video, audio').forEach(function (m) {
-          if (m !== v && !m.paused) { try { m.pause(); } catch (e) {} }
+          if (m !== v && m.id !== 'ambient-audio' && !m.paused) { try { m.pause(); } catch (e) {} }
         });
       }
       function play() {
@@ -2021,86 +2094,252 @@
     });
 
     /* ---------- Som ambiente ----------
-       · Ao abrir: tenta tocar (agora, no DOMContentLoaded e no load). Se o navegador bloquear
-         som sem interação, a promessa de play() é tratada (.catch) e o som começa no 1º
-         clique/toque/tecla na página — exceto se a pessoa já tiver pausado pelo botão.
-       · Pausado pelo botão: não volta sozinho até a pessoa clicar em retomar.
-       · Quando um vídeo da página começa a tocar, o som ambiente pausa (e a tentativa automática
-         é cancelada). Retomar o som ambiente pausa os vídeos que estiverem tocando.
-       · Arquivo ausente: o botão some, sem erro no console. */
+       · Ao abrir: chama audio.play().catch(...) agora, no DOMContentLoaded e no load.
+       · Se o navegador bloquear som sem interação, a 1ª interação tenta iniciar: clique, toque, tecla,
+         roda do mouse, rolagem ou arraste (inclusive no botão SOM) — exceto se a pessoa já tiver pausado
+         ou se um vídeo estiver tocando. Os ouvintes saem assim que o som começa.
+         Obs.: Chrome/Safari/Firefox só liberam som com clique, toque ou tecla; rolar/arrastar tenta,
+         e quando o navegador recusa, o próximo clique/toque inicia.
+       · Botão SOM: abre/fecha o painel com Pausar/Retomar e o volume (0–100%, passo 5%).
+         Fecha com Esc ou clicando fora. Começa sempre em 20%.
+       · Pausado pelo painel: não volta sozinho até a pessoa clicar em Retomar.
+       · Vídeo começou a tocar: o som ambiente pausa (e a tentativa automática é cancelada).
+         Se o som estava tocando, ele volta sozinho quando o vídeo pausar ou terminar —
+         a não ser que a pessoa tenha pausado/retomado o som pelo painel nesse meio-tempo.
+       · Barras do botão: reagem ao ritmo da música com um analisador (Web Audio), criado/retomado
+         dentro de um clique/toque (exigência de Chrome, Safari e Firefox). Fora do http(s)
+         (arquivo aberto direto no computador) ou sem Web Audio, ficam com a animação CSS.
+       · Arquivo ausente: o controle some, sem erro no console.
+       · iPhone/iPad: o navegador não deixa sites mudarem o volume; aparece o aviso para usar os botões do aparelho. */
     (function () {
-      var AMBIENT_VOLUME = 0.35;
+      var DEFAULT_VOLUME = 0.2;                       // volume inicial: 20%
       var a = document.getElementById('ambient-audio');
       var btn = document.getElementById('ambient-toggle');
       if (!a || !btn) return;
-      var label = btn.querySelector('.amb-text');
+      var wrap = btn.closest('.amb-wrap') || btn;
+      var panel = document.getElementById('ambient-panel');
+      var playBtn = document.getElementById('ambient-play');
+      var range = document.getElementById('ambient-volume');
+      var out = wrap.querySelector('.amb-vol-val');
+      var note = wrap.querySelector('.amb-note');
       var userPaused = false, failed = false, waiting = true;
-      // Gestos que o navegador aceita como interação para liberar som (no celular é o fim do toque)
-      var UNLOCK = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+      var ambientWasPlayingBeforeVideo = false;
+      // Primeira interação: clique/toque/tecla e também rolar/arrastar (roda do mouse, barra de rolagem, dedo).
+      // pointerup/touchend ficam porque, no celular, o navegador só libera som no fim do toque.
+      // Android: touchstart/touchmove/scroll tentam; quando o navegador recusa, os ouvintes ficam
+      // e o fim do toque (touchend/pointerup), que o Android aceita como gesto, inicia o som.
+      var UNLOCK = ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'click', 'keydown', 'wheel', 'scroll'];
+      var PASSIVE_TRIGGER = { wheel: 1, scroll: 1, touchmove: 1 };   // disparam muitas vezes: no máx. 1 tentativa a cada 400 ms
+      var lastPassiveTry = 0;
       a.loop = true;
-      try { a.volume = AMBIENT_VOLUME; } catch (e) {}
+
+      // Volume: salvo no navegador (se der); iPhone ignora a.volume
+      var vol = DEFAULT_VOLUME;                       // sempre começa em 20%; depois a pessoa ajusta no painel
+      var volumeWorks = true;
+      try { a.volume = 0.5; volumeWorks = Math.abs(a.volume - 0.5) < 0.01; a.volume = vol; } catch (e) { volumeWorks = false; }
+
+      /* ----- Analisador de áudio (barras ao vivo) ----- */
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var canAnalyse = !!AC && /^https?:$/.test(location.protocol);   // em file:// o navegador zera o sinal
+      var ctx = null, analyser = null, gain = null, freq = null, raf = 0, levels = [0.25, 0.25, 0.25, 0.25];
+      var bars = Array.prototype.slice.call(btn.querySelectorAll('.amb-bars i'));
+      var BANDS = [[1, 3], [4, 10], [11, 28], [29, 70]];               // graves → agudos (fftSize 256 → 128 faixas)
+      /* O áudio só passa pelo analisador depois que o AudioContext estiver RODANDO.
+         Antes, o AudioContext era criado e ligado ao <audio> na hora; no Android, se ele ficasse
+         suspenso, o som "tocava" mudo. Agora, enquanto ele não roda, o <audio> toca direto
+         (som normal, barras com a animação CSS) e só depois é desviado para o analisador. */
+      var graph = false;
+      function connectGraph() {
+        if (graph || !ctx || ctx.state !== 'running') return;
+        try {
+          var src = ctx.createMediaElementSource(a);
+          analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.72;
+          analyser.minDecibels = -85; analyser.maxDecibels = -20;
+          gain = ctx.createGain();
+          gain.gain.value = vol;
+          src.connect(analyser); analyser.connect(gain); gain.connect(ctx.destination);
+          freq = new Uint8Array(analyser.frequencyBinCount);
+          a.volume = 1;                                                   // volume passa para o GainNode
+          graph = true; volumeWorks = true;
+          btn.classList.add('amb-live');
+          showVolume();
+        } catch (e) { canAnalyse = false; btn.classList.remove('amb-live'); }
+        startViz();
+      }
+      function setupAnalyser() {                                         // chamado em gestos reais
+        if (!canAnalyse) return;
+        if (!ctx) {
+          if (navigator.userActivation && !navigator.userActivation.isActive) return;   // sem gesto válido, nem cria
+          try {
+            ctx = new AC();
+            ctx.onstatechange = function () { if (ctx.state === 'running') connectGraph(); };
+          } catch (e) { canAnalyse = false; ctx = null; return; }
+        }
+        if (ctx.state === 'running') { connectGraph(); return; }
+        try {
+          var r = ctx.resume && ctx.resume();
+          if (r && r.then) r.then(connectGraph).catch(function () {});
+        } catch (e) {}
+      }
+      function drawViz() {
+        raf = 0;
+        if (!analyser || a.paused) { resetBars(); return; }
+        analyser.getByteFrequencyData(freq);
+        BANDS.forEach(function (b, k) {
+          var sum = 0, n = 0;
+          for (var x = b[0]; x <= b[1] && x < freq.length; x++) { sum += freq[x]; n++; }
+          var v = n ? sum / n / 255 : 0;
+          var target = Math.min(1, 0.18 + Math.pow(v, 1.4) * 1.1);
+          levels[k] += (target - levels[k]) * (target > levels[k] ? 0.55 : 0.18);   // sobe rápido, desce suave
+          if (bars[k]) bars[k].style.setProperty('--lv', levels[k].toFixed(3));
+        });
+        raf = requestAnimationFrame(drawViz);
+      }
+      function startViz() { if (analyser && !raf && !a.paused) raf = requestAnimationFrame(drawViz); }
+      function resetBars() {
+        levels = [0.25, 0.25, 0.25, 0.25];
+        bars.forEach(function (b) { b.style.removeProperty('--lv'); });
+      }
+      function setVolume(v) {
+        vol = v;
+        if (gain) { try { gain.gain.setTargetAtTime(v, ctx.currentTime, 0.03); } catch (e) { gain.gain.value = v; } }
+        else { try { a.volume = v; } catch (e) {} }
+      }
 
       function on() { return !a.paused && !a.ended; }
       function videoPlaying() {
         return Array.prototype.some.call(document.querySelectorAll('video'), function (v) { return !v.paused && !v.ended; });
       }
+      function showVolume() {
+        var pct = Math.round(vol * 100);
+        if (range) { range.value = String(pct); range.style.setProperty('--fill', pct + '%'); range.setAttribute('aria-valuetext', pct + '%'); range.disabled = !volumeWorks; }
+        if (out) out.textContent = pct + '%';
+        if (note) note.hidden = volumeWorks;
+      }
       function render() {
         var p = on();
         btn.setAttribute('data-on', String(p));
-        btn.setAttribute('aria-pressed', String(p));
-        btn.setAttribute('aria-label', t(p ? 'amb.pause' : 'amb.resume'));
+        btn.setAttribute('aria-label', t('amb.control'));
         btn.setAttribute('title', t(p ? 'amb.on' : 'amb.off'));
-        btn.hidden = failed;
+        if (playBtn) {
+          playBtn.setAttribute('data-on', String(p));
+          playBtn.setAttribute('aria-pressed', String(p));
+          playBtn.setAttribute('aria-label', t(p ? 'amb.pause' : 'amb.resume'));
+          var pt = playBtn.querySelector('.amb-play-text');
+          if (pt) pt.textContent = t(p ? 'amb.btn.pause' : 'amb.btn.resume');
+        }
+        wrap.hidden = failed;
+        showVolume();
       }
       function stopWaiting() {
         if (!waiting) return;
         waiting = false;
-        UNLOCK.forEach(function (ev) { document.removeEventListener(ev, onFirstInteraction, true); });
+        UNLOCK.forEach(function (ev) { document.removeEventListener(ev, autoTry, true); });
       }
       function safePlay() {
         try {
           var pr = a.play();
           if (pr && pr.then) pr.then(function () { stopWaiting(); render(); }).catch(function () { render(); });
+          else render();
         } catch (e) { render(); }
       }
-      function autoTry() {
+      function autoTry(e) {
+        // Gesto no próprio botão Pausar/Retomar: quem decide é o clique dele (senão o pointerdown
+        // ligaria o som e o clique logo em seguida o pausaria)
+        if (e && e.target && playBtn && e.target.nodeType === 1 && playBtn.contains(e.target)) return;
+        if (e && PASSIVE_TRIGGER[e.type]) {
+          var now = Date.now();
+          if (now - lastPassiveTry < 400) return;
+          lastPassiveTry = now;
+        }
         if (!waiting || userPaused || failed || on() || videoPlaying()) return;
         safePlay();
       }
-      function onFirstInteraction(e) {
-        if (e && e.target && btn.contains(e.target)) return;   // o próprio botão decide
-        autoTry();
+      function fail() { failed = true; stopWaiting(); closePanel(false); render(); }
+
+      // Painel
+      function openPanel() {
+        if (!panel) return;
+        panel.hidden = false; btn.setAttribute('aria-expanded', 'true');
       }
-      function fail() { failed = true; stopWaiting(); render(); }
-
-      UNLOCK.forEach(function (ev) { document.addEventListener(ev, onFirstInteraction, { capture: true, passive: true }); });
-
+      function closePanel(focusBtn) {
+        if (!panel || panel.hidden) return;
+        panel.hidden = true; btn.setAttribute('aria-expanded', 'false');
+        if (focusBtn) { try { btn.focus(); } catch (e) {} }
+      }
       btn.addEventListener('click', function () {
-        stopWaiting();
-        if (on()) { userPaused = true; a.pause(); }
+        if (panel && panel.hidden) openPanel(); else closePanel(false);
+      });
+      document.addEventListener('pointerdown', function (e) {
+        if (panel && !panel.hidden && !wrap.contains(e.target)) closePanel(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && panel && !panel.hidden) closePanel(true);
+      });
+
+      if (playBtn) playBtn.addEventListener('click', function () {
+        ambientWasPlayingBeforeVideo = false;          // escolha manual: o vídeo não decide mais
+        if (on()) { userPaused = true; stopWaiting(); a.pause(); }   // pausa manual: aí sim os ouvintes saem
         else {
           userPaused = false;
+          setupAnalyser();
           document.querySelectorAll('video').forEach(function (v) { if (!v.paused) { try { v.pause(); } catch (e) {} } });
           safePlay();
         }
         render();
       });
+      if (range) range.addEventListener('input', function () {
+        var v = Math.max(0, Math.min(100, parseInt(range.value, 10) || 0)) / 100;
+        setVolume(v);
+        showVolume();
+      });
 
-      // Vídeo começou: pausa o som ambiente e cancela a tentativa automática
+      // Gestos reais criam/retomam o AudioContext das barras (também quando o som já tocava sozinho)
+      // (ficam sempre ligados, mas saem na hora quando já está tudo rodando — custo quase zero;
+      //  se o sistema suspender o AudioContext, o próximo toque o retoma)
+      var VIZ = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+      function vizGesture(e) {
+        if (!e.isTrusted || failed || !canAnalyse) return;
+        if (graph && ctx && ctx.state === 'running') return;
+        setupAnalyser();
+      }
+      VIZ.forEach(function (ev) { document.addEventListener(ev, vizGesture, { capture: true, passive: true }); });
+
+      // 1ª interação em qualquer lugar (inclusive no botão SOM) tenta iniciar
+      UNLOCK.forEach(function (ev) { document.addEventListener(ev, autoTry, { capture: true, passive: true }); });
+
+      // Vídeo começou: pausa o som ambiente (lembrando se ele estava tocando)
       document.addEventListener('play', function (e) {
         if (!e.target || e.target === a || e.target.tagName !== 'VIDEO') return;
-        stopWaiting();
-        if (on()) a.pause();
+        // (os ouvintes da 1ª interação continuam: enquanto o vídeo toca, autoTry não inicia o som)
+        if (on()) { ambientWasPlayingBeforeVideo = true; a.pause(); }
       }, true);
+      // Vídeo pausou ou terminou: o som ambiente volta se estava tocando antes e a pessoa não mexeu nele
+      function videoStopped(e) {
+        if (!e.target || e.target.tagName !== 'VIDEO') return;
+        if (!ambientWasPlayingBeforeVideo || userPaused || failed || videoPlaying()) return;
+        ambientWasPlayingBeforeVideo = false;
+        safePlay();
+      }
+      document.addEventListener('pause', videoStopped, true);
+      document.addEventListener('ended', videoStopped, true);
 
-      ['play', 'playing', 'pause', 'ended'].forEach(function (ev) { a.addEventListener(ev, render); });
+      ['play', 'playing', 'pause', 'ended', 'volumechange'].forEach(function (ev) { a.addEventListener(ev, render); });
+      a.addEventListener('playing', function () {
+        if (ctx && ctx.state !== 'running' && ctx.resume) { try { var r = ctx.resume(); if (r && r.then) r.then(connectGraph).catch(function () {}); } catch (e) {} }
+        startViz();
+      });
+      a.addEventListener('pause', resetBars);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) startViz(); });
       a.addEventListener('error', fail);
-      if (a.error) fail();                                    // falhou antes do script rodar
+      if (a.error) fail();
 
       onLang(render);
       render();
       autoTry();
-      document.addEventListener('DOMContentLoaded', autoTry);
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoTry);
       window.addEventListener('load', autoTry);
     })();
 
