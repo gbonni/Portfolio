@@ -234,7 +234,7 @@
     .amb-range {
       -webkit-appearance: none; appearance: none;
       width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer;
-      --fill: 35%;
+      --fill: 20%;
     }
     .amb-range::-webkit-slider-runnable-track {
       height: 4px; border-radius: 999px;
@@ -1048,9 +1048,9 @@
             </button>
             <div class="amb-vol">
               <label class="amb-vol-label" for="ambient-volume" data-i18n="amb.vol">Volume</label>
-              <input class="amb-range" id="ambient-volume" type="range" min="0" max="100" step="5" value="35"
+              <input class="amb-range" id="ambient-volume" type="range" min="0" max="100" step="5" value="20"
                      aria-label="Volume do som ambiente" data-i18n-attr="aria-label:amb.vol.aria">
-              <output class="amb-vol-val" for="ambient-volume">35%</output>
+              <output class="amb-vol-val" for="ambient-volume">20%</output>
             </div>
             <p class="amb-note" hidden data-i18n="amb.ios">Neste aparelho, ajuste o volume pelos botões do celular.</p>
           </div>
@@ -1559,7 +1559,7 @@
        No GitHub Pages: pasta audio/ ao lado do index.html → audio/ambiente.mp3
        Tenta tocar ao abrir a página; se o navegador bloquear som antes da 1ª interação,
        começa no primeiro clique/toque/tecla na página (a não ser que a pessoa tenha pausado).
-       Volume inicial: 35% (ajuste em AMBIENT_VOLUME, no <script>).
+       Volume inicial: 20% (ajuste em DEFAULT_VOLUME, no <script>).
        ================================================================ -->
   <audio id="ambient-audio" src="audio/ambiente.mp3" loop preload="metadata"></audio>
 
@@ -2101,7 +2101,7 @@
          Obs.: Chrome/Safari/Firefox só liberam som com clique, toque ou tecla; rolar/arrastar tenta,
          e quando o navegador recusa, o próximo clique/toque inicia.
        · Botão SOM: abre/fecha o painel com Pausar/Retomar e o volume (0–100%, passo 5%).
-         Fecha com Esc ou clicando fora. O volume escolhido fica salvo neste navegador.
+         Fecha com Esc ou clicando fora. Começa sempre em 20%.
        · Pausado pelo painel: não volta sozinho até a pessoa clicar em Retomar.
        · Vídeo começou a tocar: o som ambiente pausa (e a tentativa automática é cancelada).
          Se o som estava tocando, ele volta sozinho quando o vídeo pausar ou terminar —
@@ -2112,7 +2112,7 @@
        · Arquivo ausente: o controle some, sem erro no console.
        · iPhone/iPad: o navegador não deixa sites mudarem o volume; aparece o aviso para usar os botões do aparelho. */
     (function () {
-      var DEFAULT_VOLUME = 0.35;
+      var DEFAULT_VOLUME = 0.2;                       // volume inicial: 20%
       var a = document.getElementById('ambient-audio');
       var btn = document.getElementById('ambient-toggle');
       if (!a || !btn) return;
@@ -2132,8 +2132,7 @@
       a.loop = true;
 
       // Volume: salvo no navegador (se der); iPhone ignora a.volume
-      var vol = DEFAULT_VOLUME;
-      try { var sv = parseFloat(localStorage.getItem('gb-amb-vol')); if (!isNaN(sv) && sv >= 0 && sv <= 1) vol = sv; } catch (e) {}
+      var vol = DEFAULT_VOLUME;                       // sempre começa em 20%; depois a pessoa ajusta no painel
       var volumeWorks = true;
       try { a.volume = 0.5; volumeWorks = Math.abs(a.volume - 0.5) < 0.01; a.volume = vol; } catch (e) { volumeWorks = false; }
 
@@ -2260,9 +2259,8 @@
       });
 
       if (playBtn) playBtn.addEventListener('click', function () {
-        stopWaiting();
         ambientWasPlayingBeforeVideo = false;          // escolha manual: o vídeo não decide mais
-        if (on()) { userPaused = true; a.pause(); }
+        if (on()) { userPaused = true; stopWaiting(); a.pause(); }   // pausa manual: aí sim os ouvintes saem
         else {
           userPaused = false;
           setupAnalyser();
@@ -2274,7 +2272,6 @@
       if (range) range.addEventListener('input', function () {
         var v = Math.max(0, Math.min(100, parseInt(range.value, 10) || 0)) / 100;
         setVolume(v);
-        try { localStorage.setItem('gb-amb-vol', String(v)); } catch (e) {}
         showVolume();
       });
 
@@ -2292,10 +2289,10 @@
       // 1ª interação em qualquer lugar (inclusive no botão SOM) tenta iniciar
       UNLOCK.forEach(function (ev) { document.addEventListener(ev, autoTry, { capture: true, passive: true }); });
 
-      // Vídeo começou: pausa o som ambiente (lembrando se ele estava tocando) e cancela a tentativa automática
+      // Vídeo começou: pausa o som ambiente (lembrando se ele estava tocando)
       document.addEventListener('play', function (e) {
         if (!e.target || e.target === a || e.target.tagName !== 'VIDEO') return;
-        stopWaiting();
+        // (os ouvintes da 1ª interação continuam: enquanto o vídeo toca, autoTry não inicia o som)
         if (on()) { ambientWasPlayingBeforeVideo = true; a.pause(); }
       }, true);
       // Vídeo pausou ou terminou: o som ambiente volta se estava tocando antes e a pessoa não mexeu nele
