@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Versão #5 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
+<!-- Versão #9 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -1010,13 +1010,15 @@
       .arrow { width: 36px; height: 36px; font-size: 14px; }
     }
 
+    /* "Reduzir movimento" do sistema: tudo parado e visível.
+       Prévia para conferir as animações nesse caso: abra o site com ?animar no endereço (classe .force-motion). */
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { animation: none !important; transition: none !important; }
-      .reveal-on .reveal:not(.in) { opacity: 1; transform: none; }
-      #trabalhos .card:hover, #trabalhos .card:focus-within,
-      #trabalhos .long-card:hover, #trabalhos .long-card:focus-within,
-      .card:hover .card-media img, .slot-long:hover .yt-thumb { transform: none; }
+      html:not(.force-motion) { scroll-behavior: auto; }
+      html:not(.force-motion) *, html:not(.force-motion) *::before, html:not(.force-motion) *::after { animation: none !important; transition: none !important; }
+      html:not(.force-motion) .reveal-on .reveal:not(.in) { opacity: 1; transform: none; }
+      html:not(.force-motion) #trabalhos .card:hover, html:not(.force-motion) #trabalhos .card:focus-within,
+      html:not(.force-motion) #trabalhos .long-card:hover, html:not(.force-motion) #trabalhos .long-card:focus-within,
+      html:not(.force-motion) .card:hover .card-media img, html:not(.force-motion) .slot-long:hover .yt-thumb { transform: none; }
       .duo-bigplay:hover .yt-play, .duo-bigplay:focus-visible .yt-play { transform: translate(-50%, -50%); }
     }
 
@@ -1026,18 +1028,135 @@
        Só esconde depois que o JS confirmou que vai mostrar (.t-on); sem JS, com
        "reduzir movimento" ou na impressão, tudo aparece parado.
        ========================================================= */
-    .t-on .t-enter:not(.t-shown) { opacity: 0; transform: translateY(14px); }
+    /* Direção de entrada por item (definida no JS pelo lugar na composição):
+       --t-x = deslocamento lateral (− esquerda / + direita), --t-y = vertical, --t-s = escala inicial */
+    .t-on .t-enter:not(.t-shown) { opacity: 0; transform: translate(var(--t-x, 0px), var(--t-y, 14px)); }
     .t-on .t-enter {
       transition: opacity .6s ease, transform .6s var(--ease);
       transition-delay: calc(var(--t-d, 0) * 80ms);
     }
     .t-instant .t-enter { transition: none !important; }   /* ao ligar: esconde sem transição (sem piscar) */
+    /* Blocos, cards e mídias: sobem 18 px e aparecem, em sequência dentro de cada grade */
+    .t-on .t-block:not(.t-shown) { opacity: 0; transform: translate(var(--t-x, 0px), var(--t-y, 18px)) scale(var(--t-s, 1)); }
+    /* Entradas laterais nunca criam rolagem horizontal: a página corta a sobra lateral
+       (clip não cria barra de rolagem nem atrapalha o cabeçalho fixo) */
+    @supports (overflow: clip) { html, body, main { overflow-x: clip; } }
+    @supports not (overflow: clip) { body { overflow-x: hidden; } }
+    .t-on .t-block {
+      transition: opacity .75s cubic-bezier(.22, .61, .36, 1), transform .75s cubic-bezier(.22, .61, .36, 1);
+      transition-delay: calc(var(--t-d, 0) * 70ms);
+    }
+    /* A imagem dentro da moldura "assenta" (escala 1,07 → 1) enquanto o bloco aparece */
+    .t-on img.t-zoom { transition: transform .8s var(--ease), scale 1.4s cubic-bezier(.22, .61, .36, 1); }
+    .t-on .t-block:not(.t-shown) img.t-zoom { scale: 1.07; }
+    .t-instant .t-block, .t-instant img.t-zoom { transition: none !important; }
+    .t-snap, .t-snap img.t-zoom { transition: none !important; }   /* rearmar fora da tela, sem transição */
+
+    /* Topo: o nome sobe revelado por uma "máscara" e a foto assenta */
+    @keyframes mask-rise {
+      from { opacity: 0; transform: translateY(22px); clip-path: inset(0 0 100% 0); }
+      to   { opacity: 1; transform: none; clip-path: inset(0 0 -20% 0); }
+    }
+    @keyframes settle { from { scale: 1.08; } to { scale: 1; } }
+    .hero h1.enter { animation: mask-rise 1s cubic-bezier(.22, .61, .36, 1) both; animation-delay: .08s; }
+    .hero h1 .it { animation: mask-rise 1s cubic-bezier(.22, .61, .36, 1) both; animation-delay: .22s; }
+    .hero-photo img { animation: settle 1.8s cubic-bezier(.22, .61, .36, 1) both; animation-delay: .15s; }
+
+    /* Hovers refinados */
+    .btn { transition: background .3s, color .3s, border-color .3s, transform .3s var(--ease); }
+    .btn:hover { transform: translateY(-2px); }
+    .filter { transition: background .3s, color .3s, border-color .3s, transform .3s var(--ease); }
+    .filter:hover { transform: translateY(-1px); }
+    .arrow { transition: background .3s, color .3s, transform .35s var(--ease); }
+    .channel:hover .arrow { transform: translateX(4px) rotate(-45deg); }
+    .skill-cta span { display: inline-block; transition: transform .35s var(--ease); }
+    .skill-cta:hover span { transform: translateX(6px); }
+    .skill .skill-n { display: inline-block; transition: transform .35s var(--ease), color .3s; }
+    .skill:hover .skill-n { transform: translateY(-3px); }
+
     @media (prefers-reduced-motion: reduce) {
-      .t-on .t-enter:not(.t-shown) { opacity: 1; transform: none; }
-      .t-on .t-enter { transition: none; }
+      html:not(.force-motion) .t-on .t-enter:not(.t-shown),
+      html:not(.force-motion) .t-on .t-block:not(.t-shown) { opacity: 1; transform: none; }
+      html:not(.force-motion) .t-on .t-block:not(.t-shown) img.t-zoom { scale: none; }
+      html:not(.force-motion) .t-on .t-enter, html:not(.force-motion) .t-on .t-block { transition: none; }
+      html:not(.force-motion) .btn:hover, html:not(.force-motion) .filter:hover,
+      html:not(.force-motion) .channel:hover .arrow, html:not(.force-motion) .skill-cta:hover span,
+      html:not(.force-motion) .skill:hover .skill-n { transform: none; }
     }
     @media print {
-      .t-on .t-enter:not(.t-shown) { opacity: 1; transform: none; }
+      .t-on .t-enter:not(.t-shown), .t-on .t-block:not(.t-shown) { opacity: 1; transform: none; }
+      .t-on .t-block:not(.t-shown) img.t-zoom { scale: none; }
+    }
+
+    /* =========================================================
+       Ambiente das imagens (versão #7): sombras em camadas e acabamento
+       nas molduras — as fotos não mudam. Sombra não cria rolagem lateral.
+       Hovers com transição própria e curta (.3s), sem relação com a entrada.
+       ========================================================= */
+    /* Fundo claro (Fotografia): sombra quente em 3 camadas + filete fino */
+    .ph, .ba {
+      box-shadow:
+        0 0 0 1px rgba(43, 37, 34, .06),
+        0 2px 4px rgba(43, 37, 34, .06),
+        0 12px 24px -8px rgba(43, 37, 34, .22),
+        0 32px 56px -24px rgba(43, 37, 34, .28);
+    }
+    .ph { transition: box-shadow .3s var(--ease), transform .3s var(--ease); }
+    .ph:hover {
+      transform: translateY(-3px);
+      box-shadow:
+        0 0 0 1px rgba(43, 37, 34, .08),
+        0 4px 8px rgba(43, 37, 34, .08),
+        0 18px 32px -8px rgba(43, 37, 34, .28),
+        0 40px 70px -24px rgba(43, 37, 34, .34);
+    }
+    /* Fundo escuro (Vídeo): miniaturas e player com sombra profunda + borda clara bem sutil */
+    .thumb-link, .thumb-wide {
+      box-shadow: 0 0 0 1px rgba(242, 237, 230, .08), 0 8px 18px -6px rgba(0, 0, 0, .55);
+    }
+    .thumb-link:hover, .thumb-link:focus-visible {
+      box-shadow: 0 0 0 1px var(--rose-light), 0 12px 24px -8px rgba(0, 0, 0, .6);
+    }
+    .thumb-wide { transition: box-shadow .3s var(--ease), transform .3s var(--ease); }
+    .thumb-wide:hover, .thumb-wide:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 1px rgba(242, 237, 230, .22), 0 14px 28px -8px rgba(0, 0, 0, .65);
+    }
+    .duo-player {
+      box-shadow:
+        0 0 0 1px rgba(242, 237, 230, .1),
+        0 18px 40px -12px rgba(0, 0, 0, .7),
+        0 50px 90px -40px rgba(0, 0, 0, .6);
+    }
+    /* Portfólio: o card já tem vidro e sombra; a miniatura ganha um filete interno de acabamento */
+    #trabalhos .card-media, #trabalhos .slot-long { box-shadow: inset 0 -1px 0 rgba(242, 237, 230, .1); }
+    /* Arcos (topo e Sobre): sombra longa e suave, como uma peça apoiada na parede */
+    /* Retrato do topo (fundo preto): sem filete e sem sombra (no preto viravam linha).
+       O brilho é uma luz ELÍPTICA atrás do arco (gradiente radial, sem lados retos), nas cores do site:
+       núcleo rosado claro (--rose-light) bem suave + aura vinho (--wine) que conversa com a faixa
+       vinho logo abaixo. Fica num pseudo-elemento atrás da foto, na mesma célula da grade. */
+    .hero-grid { position: relative; isolation: isolate; }
+    .hero-grid::before {
+      content: ""; position: absolute; z-index: -1; pointer-events: none;
+      grid-column: 2; grid-row: 1;
+      top: -12%; bottom: -26%; left: -45%; right: -45%;
+      background:
+        radial-gradient(closest-side, rgba(240, 204, 209, .15), rgba(240, 204, 209, .06) 45%, rgba(240, 204, 209, 0) 72%),
+        radial-gradient(closest-side, rgba(92, 22, 34, .68), rgba(92, 22, 34, .3) 48%, rgba(92, 22, 34, .08) 75%, rgba(92, 22, 34, 0) 100%);
+    }
+    .hero-grid:not(:has(.hero-photo > img:not([hidden])))::before { display: none; }   /* sem foto, sem brilho */
+    @media (max-width: 900px) {
+      .hero-grid::before { grid-column: 1; grid-row: 2; top: -14%; bottom: -22%; left: -60%; right: -60%; }
+    }
+    .portrait:has(> img:not([hidden])) {
+      box-shadow: 0 0 0 1px rgba(242, 237, 230, .08), 0 28px 56px -22px rgba(20, 4, 8, .7);
+    }
+    @media (max-width: 760px) {   /* sombras um pouco menores no celular */
+      .ph, .ba { box-shadow: 0 0 0 1px rgba(43, 37, 34, .06), 0 8px 18px -8px rgba(43, 37, 34, .24); }
+      .duo-player { box-shadow: 0 0 0 1px rgba(242, 237, 230, .1), 0 14px 30px -12px rgba(0, 0, 0, .7); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html:not(.force-motion) .ph:hover, html:not(.force-motion) .thumb-wide:hover { transform: none; }
     }
   </style>
 </head>
@@ -1049,7 +1168,7 @@
   <!-- ============ HEADER ============ -->
   <header class="header">
     <div class="wrap">
-      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni<sup class="build-tag" aria-hidden="true">#5</sup></a>
+      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni<sup class="build-tag" aria-hidden="true">#9</sup></a>
       <nav class="nav" id="menu" aria-label="Menu principal" data-i18n-attr="aria-label:nav.aria">
         <a href="#trabalhos" data-i18n="nav.work">Trabalhos</a>
         <a href="#video" data-i18n="nav.video">Vídeo</a>
@@ -2327,6 +2446,10 @@
       document.addEventListener('visibilitychange', function () { if (!document.hidden) autoTry(); });
     })();
 
+    /* ---------- Prévia das animações com "reduzir movimento" ligado: ?animar no endereço ---------- */
+    var FORCE_MOTION = /[?&]animar(=|&|$)/.test(location.search);
+    if (FORCE_MOTION) document.documentElement.classList.add('force-motion');
+
     /* ---------- Entrada dos títulos, subtítulos e destaques (versão #5) ----------
        · Alvos: a abertura de cada seção (rótulo "(0X) …", título e texto de destaque),
          o título "Vídeos horizontais" e o "Como eu trabalho". O topo (hero) já tem a própria entrada.
@@ -2337,7 +2460,7 @@
        · Esses textos deixam de usar o .reveal antigo, para não animarem duas vezes. */
     (function () {
       var root = document.documentElement;
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var reduce = !FORCE_MOTION && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var GROUPS = '.sec-head, .split-aside, .longos-head, .process, .about .wrap > div:last-child, .contact';
       var TARGETS = '.sec-head .label, .sec-head .sec-title, .sec-head .intro, ' +
                     '.split-aside > .label, .split-aside > h2, .split-aside > p, ' +
@@ -2350,11 +2473,31 @@
         el._tEnter = true;
         list.push(el);
       });
+      // Blocos, cards e mídias: entram em sequência dentro da mesma grade/lista
+      var BLOCKS = '#trabalhos .filters, #trabalhos .card, #trabalhos .long-card, .format, .ph, .ba, .skill, ' +
+                   '.steps > li, .portrait, .bio, .facts, #sobre .btn, .channels > li';
+      var blocks = [];
+      document.querySelectorAll(BLOCKS).forEach(function (el) {
+        if (el._tEnter || el.closest('.header')) return;
+        el._tEnter = true;
+        var sibs = el.parentElement ? Array.prototype.filter.call(el.parentElement.children, function (c) { return c.matches(BLOCKS); }) : [el];
+        // linhas empilhadas (01–04 da seção Vídeo) entram cada uma na sua vez, sem atraso extra
+        el.style.setProperty('--t-d', el.classList.contains('format') ? '0' : String(Math.min(sibs.indexOf(el), 5)));
+        el.classList.add('t-block');
+        if (el.classList.contains('reveal')) { el.classList.remove('reveal'); el.classList.remove('in'); }
+        var par = el.parentElement;
+        if (par && par.classList.contains('reveal')) { par.classList.remove('reveal'); par.classList.remove('in'); }   // ex.: .longos
+        el._isBlock = true;
+        el._zoom = Array.prototype.slice.call(el.querySelectorAll('.card-media img, .yt-thumb, :scope > img'));
+        el._zoom.forEach(function (img) { img.classList.add('t-zoom'); });
+        list.push(el);
+      });
       if (!list.length) return;
 
       // ordem dentro de cada abertura → atraso em sequência
       var counters = [];
       list.forEach(function (el) {
+        if (el.classList.contains('t-block')) return;
         var g = el.closest(GROUPS) || el.parentElement;
         var c = null;
         for (var i = 0; i < counters.length; i++) if (counters[i].g === g) { c = counters[i]; break; }
@@ -2367,25 +2510,92 @@
         if (par && par.classList.contains('reveal') && par.matches('.sec-head > div, .split-aside')) par.classList.remove('reveal');
       });
 
-      function show(el) { el.classList.add('t-shown'); }
+      /* ----- Direções de entrada (versão #6) -----
+         Regra geral pelo lugar do item na tela: coluna da esquerda entra pela esquerda, coluna da
+         direita pela direita, item central sobe com leve escala; textos de largura total chegam da
+         esquerda e blocos de largura total (cards empilhados no celular) alternam direita/esquerda.
+         Exceções criativas: linhas 01–04 da seção Vídeo e linhas do Contato alternam direita/esquerda;
+         etapas "Como eu trabalho" vêm em cascata da esquerda; player e comparador só sobem (precisão). */
+      function setDirs() {
+        var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+        var small = vw <= 760, D = small ? 22 : 44, DT = small ? 16 : 32;
+        list.forEach(function (el) {
+          var st = el.style, isText = el.classList.contains('t-enter');
+          var r = el.getBoundingClientRect();
+          var cur = parseFloat(st.getPropertyValue('--t-x')) || 0;
+          var left = r.left - (el.classList.contains('t-shown') ? 0 : cur);
+          var cx = (left + r.width / 2) / vw, wide = r.width > vw * 0.66;
+          var x = 0, y = isText ? 14 : 18, sc = 1;
+          var idx = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+          if (el.matches('.ba, .format--duo')) { x = 0; y = 16; }
+          else if (el.matches('.format, .channels > li')) { x = (idx % 2 ? -1 : 1) * D; y = 6; }
+          else if (el.matches('.steps > li')) { x = -DT; y = 8; }
+          // largura total (comum no celular): textos chegam da esquerda (lado da leitura);
+          // blocos empilhados alternam direita/esquerda, com leve escala
+          else if (wide && isText) { x = -DT; y = 6; }
+          else if (wide) { x = (idx % 2 ? -1 : 1) * D; y = 10; sc = 0.98; }
+          else if (cx < 0.45) { x = -(isText ? DT : D); y = isText ? 4 : 8; }
+          else if (cx > 0.55) { x = isText ? DT : D; y = isText ? 4 : 8; }
+          else { x = 0; y = isText ? 14 : 20; sc = isText ? 1 : 0.96; }
+          st.setProperty('--t-x', x + 'px');
+          st.setProperty('--t-y', y + 'px');
+          if (!isText) st.setProperty('--t-s', String(sc));
+        });
+      }
+      setDirs();
+      var rz = 0;
+      window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(setDirs, 200); });
+
+      // Mostrar: anima a entrada. Depois dela, o bloco devolve a própria transição
+      // (hovers dos cards/botões voltam a ser rápidos).
+      function show(el) {
+        if (el.classList.contains('t-shown')) return;
+        el.classList.add('t-shown');
+        if (el._isBlock) {
+          var d = parseFloat(el.style.getPropertyValue('--t-d')) || 0;
+          clearTimeout(el._tDone);
+          el._tDone = setTimeout(function () {
+            el.classList.remove('t-block');
+            (el._zoom || []).forEach(function (i) { i.classList.remove('t-zoom'); });
+          }, 1500 + d * 70);
+        }
+      }
+      // Rearmar (versão #6): quando o item sai COMPLETAMENTE da tela (com folga), volta ao estado
+      // inicial na hora, sem transição — ele está fora de vista, então não pisca. Ao voltar, anima de novo.
+      function rearm(el) {
+        if (!el.classList.contains('t-shown')) return;
+        clearTimeout(el._tDone);
+        el.classList.add('t-snap');                                 // sem transição neste instante
+        if (el._isBlock) {
+          el.classList.add('t-block');
+          (el._zoom || []).forEach(function (i) { i.classList.add('t-zoom'); });
+        }
+        el.classList.remove('t-shown');
+        void el.offsetWidth;                                        // aplica o estado inicial já
+        requestAnimationFrame(function () { el.classList.remove('t-snap'); });
+      }
       function showAll() { list.forEach(show); }
       if (reduce || !('IntersectionObserver' in window)) { showAll(); return; }
 
+      // Entrada: quando o item passa a aparecer (8% acima da borda de baixo)
       var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          if (en.isIntersecting) { show(en.target); io.unobserve(en.target); }
-        });
+        entries.forEach(function (en) { if (en.isIntersecting) show(en.target); });
       }, { rootMargin: '0px 0px -8% 0px', threshold: 0 });
-      list.forEach(function (el) { io.observe(el); });
+      // Saída: só quando o item está fora da tela + 15% de folga (nunca some à vista)
+      var ioOut = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (!en.isIntersecting) rearm(en.target); });
+      }, { rootMargin: '15% 0px 15% 0px', threshold: 0 });
+      list.forEach(function (el) { io.observe(el); ioOut.observe(el); });
 
-      // varredura de segurança: o que já entrou ou já passou pela tela aparece
+      // Varredura de segurança: tudo que está DENTRO da tela aparece (rolagem rápida, salto, menu)
       var ticking = false;
       function sweep() {
         ticking = false;
         var vh = window.innerHeight || document.documentElement.clientHeight || 800;
         list.forEach(function (el) {
           if (el.classList.contains('t-shown')) return;
-          if (el.getBoundingClientRect().top < vh) show(el);
+          var r = el.getBoundingClientRect();
+          if (r.top < vh && r.bottom > 0 && el.getClientRects().length) show(el);
         });
       }
       function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(sweep); } }
@@ -2409,7 +2619,7 @@
        Os elementos só ficam ocultos depois que o observer está pronto;
        sem suporte, com movimento reduzido ou na impressão, tudo aparece. */
     var items = document.querySelectorAll('.reveal');
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var reduce = !FORCE_MOTION && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function showAll() { items.forEach(function (el) { el.classList.add('in'); }); }
 
     if (reduce || !('IntersectionObserver' in window)) { showAll(); return; }
