@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Versão #18 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
+<!-- Versão #23 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -134,9 +134,7 @@
        ========================================================= */
     .header {
       position: sticky; top: 0; z-index: 50;
-      background: rgba(12, 11, 11, .88);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
+      background: rgba(12, 11, 11, .96);   /* #22: fundo quase sólido no lugar do desfoque (rolagem mais leve) */
       border-bottom: 1px solid transparent;
       transition: border-color .3s;
     }
@@ -147,12 +145,6 @@
     }
     .logo { font-family: var(--serif); font-size: 22px; letter-spacing: .01em; white-space: nowrap; }
     .logo .it { color: var(--rose); }
-    /* Número da versão entregue (controle sequencial #1, #2…): discreto, não muda a altura da barra */
-    .build-tag {
-      margin-left: 6px; vertical-align: super; line-height: 0;
-      font-family: var(--sans, inherit); font-size: 13px; font-weight: 400; letter-spacing: .1em;   /* mesmo tamanho do menu */
-      color: var(--stone); opacity: .8;
-    }
 
     .nav {
       display: flex; gap: 28px;
@@ -261,7 +253,9 @@
     .amb-bars {
       display: inline-flex; align-items: center; justify-content: center; gap: 2px;
       width: 14px; height: 14px; flex: none;
+      contain: layout paint;                  /* #22: o movimento das barras fica isolado */
     }
+    .amb-bars i { will-change: transform; }
     .amb-bars i {
       display: block; width: 2px; height: 14px; border-radius: 1px;
       background: currentColor; transform-origin: 50% 50%;
@@ -327,6 +321,7 @@
        e "respira" bem pouco na vertical. Camada de trás vai no sentido oposto, mais devagar.
        Tudo fica dentro do próprio <svg> (overflow: hidden): nada passa da largura da tela. */
     .wave-run  { animation: wave-run 22s linear infinite; }
+    .wave.is-off g { animation-play-state: paused; }   /* #22: fora da tela a onda para (não repinta ao rolar o resto da página) */
     .wave-run--back { animation: wave-run-back 34s linear infinite; }
     .wave-bob  { animation: wave-bob 7s ease-in-out infinite; }
     .wave-bob--back { animation: wave-bob 9s ease-in-out infinite reverse; }
@@ -514,9 +509,7 @@
       border: 1px solid rgba(242, 237, 230, .18);
       background:
         linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 45%),
-        rgba(30, 8, 12, .55);
-      -webkit-backdrop-filter: blur(8px) saturate(1.15);
-      backdrop-filter: blur(8px) saturate(1.15);
+        rgba(30, 8, 12, .55);                  /* #22: sem desfoque de fundo (mesmo visual, sem custo ao rolar) */
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, .18),   /* reflexo no topo */
         0 12px 28px rgba(12, 11, 11, .32);
@@ -916,10 +909,10 @@
       display: flex; align-items: center; gap: 20px;
       padding: 18px 0;
       border-top: 1px solid var(--line-dark);
-      transition: padding .35s;
     }
+    .channel-k, .channel-v { transition: transform .35s var(--ease); }
     .channels li:last-child .channel { border-bottom: 1px solid var(--line-dark); }
-    .channel:hover { padding-left: 8px; }
+    .channel:hover .channel-k, .channel:hover .channel-v { transform: translateX(8px); }
     .channel-k {
       flex: none; width: 150px;
       font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
@@ -940,6 +933,11 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
       margin-top: 96px;
       font-size: 13px; color: var(--stone);
+    }
+    /* Nome de quem desenvolveu o site: mesma fonte e tamanho de "Desenvolvido por",
+       destacado só pelo peso e pela cor clara (versão #21) */
+    .footer .credit-name {
+      font: inherit; font-weight: 600; color: var(--paper, #F2EDE6);
     }
 
     /* =========================================================
@@ -1016,7 +1014,12 @@
       .facts dd { font-size: 20px; }
 
       .channel { gap: 14px; padding: 16px 0; }
-      .channel-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      /* #22: no celular o rótulo (E-mail / WhatsApp / Instagram) fica pequeno acima do contato,
+         com a seta centralizada — as três linhas ficam com a mesma altura e o mesmo enquadramento */
+      .channel { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 14px; row-gap: 4px; align-items: center; }
+      .channel-k { grid-column: 1; grid-row: 1; width: auto; font-size: 10px; }
+      .channel-v { grid-column: 1; grid-row: 2; }
+      .channel .arrow { grid-column: 2; grid-row: 1 / span 2; }
       .arrow { width: 36px; height: 36px; font-size: 14px; }
     }
 
@@ -1090,7 +1093,7 @@
       html:not(.force-motion) .t-on .t-block:not(.t-shown) img.t-zoom { scale: none; }
       html:not(.force-motion) .t-on .t-enter, html:not(.force-motion) .t-on .t-block { transition: none; }
       html:not(.force-motion) .btn:hover, html:not(.force-motion) .filter:hover,
-      html:not(.force-motion) .channel:hover .arrow, html:not(.force-motion) .skill-cta:hover span,
+      html:not(.force-motion) .channel:hover .arrow, html:not(.force-motion) .channel:hover .channel-k, html:not(.force-motion) .channel:hover .channel-v, html:not(.force-motion) .skill-cta:hover span,
       html:not(.force-motion) .skill:hover .skill-n { transform: none; }
     }
     @media print {
@@ -1190,9 +1193,8 @@
       position: absolute; z-index: 3; top: 14px; right: 14px;
       display: inline-flex; align-items: center; gap: 7px;
       padding: 6px 11px 6px 9px; border-radius: 999px;
-      background: rgba(12, 11, 11, .55); color: var(--paper, #F2EDE6);
+      background: rgba(12, 11, 11, .62); color: var(--paper, #F2EDE6);
       border: 1px solid rgba(242, 237, 230, .22);
-      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
       font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
       pointer-events: none;
       transition: background .2s ease, border-color .2s ease, transform .2s ease;
@@ -1257,7 +1259,7 @@
   <!-- ============ HEADER ============ -->
   <header class="header">
     <div class="wrap">
-      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni<sup class="build-tag" aria-hidden="true">#18</sup></a>
+      <a class="logo" href="#topo" aria-label="G.Bonni — início" data-i18n-attr="aria-label:logo.aria">G<span class="it">.</span>Bonni</a>
       <nav class="nav" id="menu" aria-label="Menu principal" data-i18n-attr="aria-label:nav.aria">
         <a href="#trabalhos" data-i18n="nav.work">Trabalhos</a>
         <a href="#video" data-i18n="nav.video">Vídeo</a>
@@ -1744,7 +1746,7 @@
       </ul>
 
       <footer class="footer">
-        <span data-i18n="footer.credit">© 2026 · Desenvolvido por Gabriel Hummel</span>
+        <span data-i18n-html="footer.credit">© 2026 · Desenvolvido por <strong class="credit-name">Bielhummel</strong></span>
         <a href="#topo" data-i18n="footer.top">Voltar ao topo ↑</a>
       </footer>
     </section>
@@ -1903,7 +1905,7 @@
       'amb.vol': 'Volume',
       'amb.vol.aria': 'Ambient sound volume',
       'amb.ios': 'On this device, use the phone’s volume buttons.',
-      'footer.credit': '© 2026 · Developed by Gabriel Hummel',
+      'footer.credit': '© 2026 · Developed by <strong class="credit-name">Bielhummel</strong>',
       'footer.top': 'Back to top ↑'
     };
     var I18N_UI = {
@@ -2004,10 +2006,28 @@
     /* ---------- Borda do header ao rolar ---------- */
     var header = document.querySelector('.header');
     if (header) {
+      // #22: sem ouvir cada evento de rolagem — um marcador invisível de 8 px no topo diz quando a página saiu do início
       var onScroll = function () { header.classList.toggle('scrolled', window.scrollY > 8); };
-      window.addEventListener('scroll', onScroll, { passive: true });
+      if ('IntersectionObserver' in window) {
+        var mark = document.createElement('div');
+        mark.setAttribute('aria-hidden', 'true');
+        mark.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:9px;pointer-events:none;visibility:hidden';
+        document.body.insertBefore(mark, document.body.firstChild);
+        new IntersectionObserver(function (en) { header.classList.toggle('scrolled', !en[0].isIntersecting); }).observe(mark);
+      } else {
+        window.addEventListener('scroll', onScroll, { passive: true });
+      }
       onScroll();
     }
+
+    /* ---------- Onda: anima só enquanto está na tela (versão #22) ---------- */
+    (function () {
+      var wave = document.querySelector('.wave');
+      if (!wave || !('IntersectionObserver' in window)) return;
+      new IntersectionObserver(function (en) {
+        wave.classList.toggle('is-off', !en[0].isIntersecting);
+      }, { rootMargin: '80px 0px' }).observe(wave);
+    })();
 
     /* ---------- Filtros do portfólio ----------
        Cada item filtrável tem data-cat:
@@ -2404,14 +2424,15 @@
           var v = n ? sum / n / 255 : 0;
           var target = Math.min(1, 0.18 + Math.pow(v, 1.4) * 1.1);
           levels[k] += (target - levels[k]) * (target > levels[k] ? 0.55 : 0.18);   // sobe rápido, desce suave
-          if (bars[k]) bars[k].style.setProperty('--lv', levels[k].toFixed(3));
+          var lv = levels[k].toFixed(2);
+          if (bars[k] && bars[k]._lv !== lv) { bars[k]._lv = lv; bars[k].style.setProperty('--lv', lv); }
         });
         raf = requestAnimationFrame(drawViz);
       }
       function startViz() { if (analyser && !raf && !a.paused) raf = requestAnimationFrame(drawViz); }
       function resetBars() {
         levels = [0.25, 0.25, 0.25, 0.25];
-        bars.forEach(function (b) { b.style.removeProperty('--lv'); });
+        bars.forEach(function (b) { b._lv = null; b.style.removeProperty('--lv'); });
       }
       function setVolume(v) {
         vol = v;
@@ -2643,7 +2664,7 @@
          Regra geral pelo lugar do item na tela: coluna da esquerda entra pela esquerda, coluna da
          direita pela direita, item central sobe com leve escala; textos de largura total chegam da
          esquerda e blocos de largura total (cards empilhados no celular) alternam direita/esquerda.
-         Exceções criativas: linhas 01–04 da seção Vídeo e linhas do Contato alternam direita/esquerda;
+         Exceções criativas: linhas 01–04 da seção Vídeo alternam direita/esquerda; linhas do Contato vêm da esquerda em cascata;
          etapas "Como eu trabalho" vêm em cascata da esquerda; player e comparador só sobem (precisão). */
       function setDirs() {
         var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
@@ -2657,7 +2678,9 @@
           var x = 0, y = isText ? 14 : 18, sc = 1;
           var idx = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
           if (el.matches('.ba, .format--duo')) { x = 0; y = 16; }
-          else if (el.matches('.format, .channels > li')) { x = (idx % 2 ? -1 : 1) * D; y = 6; }
+          else if (el.matches('.format')) { x = (idx % 2 ? -1 : 1) * D; y = 6; }
+          // #22: as 3 linhas do Contato entram juntas pelo mesmo lado (em cascata), sem a do WhatsApp desalinhar
+          else if (el.matches('.channels > li')) { x = -D; y = 6; }
           else if (el.matches('.steps > li')) { x = -DT; y = 8; }
           // largura total (comum no celular): textos chegam da esquerda (lado da leitura);
           // blocos empilhados alternam direita/esquerda, com leve escala
@@ -2700,8 +2723,9 @@
           (el._zoom || []).forEach(function (i) { i.classList.add('t-zoom'); });
         }
         el.classList.remove('t-shown');
-        void el.offsetWidth;                                        // aplica o estado inicial já
-        requestAnimationFrame(function () { el.classList.remove('t-snap'); });
+        // #22: sem forçar layout no meio da rolagem; o estado inicial é aplicado no próximo quadro
+        // (ainda sem transição) e só no quadro seguinte a transição volta
+        requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.remove('t-snap'); }); });
       }
       function showAll() { list.forEach(show); }
       if (reduce || !('IntersectionObserver' in window)) { showAll(); return; }
@@ -2728,7 +2752,9 @@
         });
       }
       function schedule() { if (!ticking) { ticking = true; requestAnimationFrame(sweep); } }
-      window.addEventListener('scroll', schedule, { passive: true });
+      // #22: durante a rolagem nada é medido; a varredura roda uma vez quando a rolagem para
+      var idle = 0;
+      window.addEventListener('scroll', function () { clearTimeout(idle); idle = setTimeout(schedule, 120); }, { passive: true });
       window.addEventListener('resize', schedule);
       window.addEventListener('hashchange', schedule);
       window.addEventListener('load', function () { schedule(); setTimeout(sweep, 2500); });
