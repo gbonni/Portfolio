@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Versão #25 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
+<!-- Versão #28 · portfólio Giovanna Bonifácio (gbonni/portfolio) -->
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -1232,6 +1232,13 @@
     .gal-stage { position: relative; margin: 0; max-width: min(1100px, 100%); max-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
     .gal-frame { position: relative; display: grid; place-items: center; }
     .gal-stage { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+    /* #28: toques rápidos nos controles da galeria só trocam a foto — o celular não dá zoom de toque duplo.
+       manipulation = rolar e pinçar continuam liberados (acessibilidade), só o zoom de toque duplo sai. */
+    .gal, .gal-backdrop, .gal-btn, .gal-cap, .ph-gal { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .gal-btn, .gal-cap, .gal-count { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .gal-btn svg { pointer-events: none; }   /* o toque sempre cai no botão, nunca no desenho da seta */
+    /* mesmo cuidado nos botões que costumam ser tocados várias vezes seguidas: Trilha (− / + / ⏪ / ⏩) e voltar ao topo */
+    .np button, .to-top { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
     .gal-img { -webkit-user-drag: none; }
     .gal-img { display: block; max-width: 100%; max-height: calc(100vh - 170px); width: auto; height: auto; object-fit: contain; border-radius: 4px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .8); }
     .gal-missing {
@@ -1314,7 +1321,7 @@
               <button class="np-mini" type="button" data-act="next" aria-label="Avançar 10 segundos"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.5 6.5v11l8-5.5z"/><path d="M12.5 6.5v11l8-5.5z"/></svg></button>
               <span class="np-sep" aria-hidden="true"></span>
               <button class="np-mini" type="button" data-act="vdown" aria-label="Diminuir volume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15 12h6"/></svg></button>
-              <span class="np-vol" id="ambient-volume" aria-live="polite">20%</span>
+              <span class="np-vol" id="ambient-volume" aria-live="polite">10%</span>
               <button class="np-mini" type="button" data-act="vup" aria-label="Aumentar volume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15 12h6M18 9v6"/></svg></button>
             </div>
           </div>
@@ -1775,7 +1782,6 @@
 
       <footer class="footer">
         <span data-i18n-html="footer.credit">© 2026 · Desenvolvido por <strong class="credit-name">Bielhummel</strong></span>
-        <a href="#topo" data-i18n="footer.top">Voltar ao topo ↑</a>
       </footer>
     </section>
   </main>
@@ -1931,8 +1937,7 @@
       'contact.lead': 'Tell me about your project — video, photography or visual identity. I reply by email, WhatsApp or Instagram.',
       'contact.email': 'Email',
       'top.aria': 'Back to top',
-      'footer.credit': '© 2026 · Developed by <strong class="credit-name">Bielhummel</strong>',
-      'footer.top': 'Back to top ↑'
+      'footer.credit': '© 2026 · Developed by <strong class="credit-name">Bielhummel</strong>'
     };
     var I18N_UI = {
       pt: { 'menu.open': 'Abrir menu', 'menu.close': 'Fechar menu', 'status.nolink': 'Link do vídeo ainda não fornecido.', 'status.opening': 'Abrindo o vídeo em uma nova aba…',
@@ -2026,7 +2031,8 @@
       });
     }
 
-    /* ---------- Links "voltar ao topo" ----------
+    /* ---------- Logo G.Bonni: leva ao início ----------
+       (o antigo link "Voltar ao topo ↑" do rodapé saiu na #26; quem faz isso agora é o botão redondo)
        Rola até o início mesmo em pré-visualizações que ignoram links #âncora. */
     document.querySelectorAll('a[href="#topo"]').forEach(function (a) {
       a.addEventListener('click', function (e) {
@@ -2308,7 +2314,7 @@
       }
       function pauseOthers() {
         document.querySelectorAll('video, audio').forEach(function (m) {
-          if (m !== v && m.id !== 'ambient-audio' && !m.paused) { try { m.pause(); } catch (e) {} }
+          if (m !== v && !m.paused) { try { m.pause(); } catch (e) {} }
         });
       }
       function play() {
@@ -2358,8 +2364,8 @@
        · Atenção: tocar só o áudio com o player do YouTube escondido vai contra os termos de incorporação do
          YouTube (decisão da dona do site, mantida como no Catálogo). */
     var TRILHA_CONFIG = {
-      youtubeVideo: 'xik0kGy0lAE',  // ID do vídeo: o trecho depois de "v=" no link do YouTube
-      volume: 0.2,                  // volume inicial, de 0 a 1 (0.2 = 20%, o volume do site)
+      youtubeVideo: 'BTzLt-1WZvE',  // ID do vídeo: o trecho depois de "v=" no link do YouTube (#27: trilha nova)
+      volume: 0.1,                  // volume inicial, de 0 a 1 (0.1 = 10%, desde a #27)
       celularAte: 760               // largura (px) tratada como celular (igual às media queries do CSS)
     };
     (function () {
@@ -2370,7 +2376,7 @@
         var slot = wrap ? wrap.querySelector('.yt-slot') : null;
         var VIDEO = String(TRILHA_CONFIG.youtubeVideo || '').trim();
         var VOL = Number(TRILHA_CONFIG.volume);
-        if (!isFinite(VOL)) VOL = 0.2;
+        if (!isFinite(VOL)) VOL = 0.1;
         VOL = Math.max(0, Math.min(1, VOL));
         if (!wrap || !btn || !slot || !VIDEO) return;
         var MQ = window.matchMedia ? window.matchMedia('(max-width: ' + TRILHA_CONFIG.celularAte + 'px)') : null;
